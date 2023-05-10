@@ -1,15 +1,3 @@
-在存储引擎的基础上，实现元数据管理模块。 框架中的schema包定义了一些基本概念：
-
-Table类：表的信息。一个Database可以有多张Table。
-Database类：数据库的信息。用户可以创建多个Database。
-Manager类：管理Database。
-
-基础要求
- 实现表的创建、删除；
- 实现数据库的创建、删除、切换；
- 实现表和数据库的元数据（有哪些数据库，数据库里有哪些表，每个表的结构如何）的持久化。
- 重启数据库时从持久化的元数据中恢复系统信息。
-
 ## Constraint Check
 - Not Null
 - Primary Key
@@ -24,6 +12,7 @@ Manager类：管理Database。
 _reply:_ query/Result(message)
 
 - Constraints: not null, primary key, (optional) foreign key.
+ - *optional* primary key may contain multiple attributes.
 - Data Type: Int, Long, Float, Double, String(LENGTH) 
 ```
    CREATE TABLE tableName(
@@ -131,9 +120,11 @@ FROM
 
 Transactions consist of multiple sequential statements. More specifically, a transaction can be described as a schedules of simple operations, such as read and write. The insert or delete operation can be regarded as a special form of write, while the acquisition of locks may be different.
 
-### Durability
+A transaction is terminated if it enters the commit state or the abort state. For configurations using the basic locking protocol, we first log all modifications to the internal transaction buffer. After a transaction has executed its final statement, just before it writes a commit log record, constraint checking is required to ensure consistency. For performance reasons, early constraint checking may be used.
 
-Durability ensures that, once a transaction has been committed, that transaction’s updates do not get lost, even if there is a system failure. To archieve this, we introduce **log records** which record all the update activities in the database. 
+### Durability / Recovery
+
+Durability ensures that, once a transaction has been committed, that transaction’s updates do not get lost, even if there is a system failure. To achieve this, we introduce **log records** which record all the update activities in the database. 
 
 There are several types of records:
 - update log record: 
@@ -151,54 +142,46 @@ We say a transaction is **completed** (or enters its committed state), when its 
 
 However, frequently writing log records to stable storage introduces significant overhead. Therefore, we use **Write-Ahead Log (WAL)** to ensure durability. In other words, we write log records to the log buffer each time, and after a considerable time, the log buffer writes a batch of records to stable storage.
 
+For WAL under multiple transactions, we shall use the first-update-wins policy or the first-committer-wins policy.
+
+> TODO: ARIES *optional*
+
 (Fuzzy) checkpoints can be also introduced to reduce overhead.
 
+Transactions can be partially rolled back by introducing savepoints. This might help resolve deadlocks. *optional*
 
+### Concurrency
 
- 采用普通锁协议，实现read committed，serializable的隔离级别；
+> TODO: Multi-version Concurrency Control
 
-存储模块
-完成存储引擎，实现对数据的基本管理。框架中的schema包定义了一些基本概念：
+### Isolation
 
-Column类：一张表的某一列的元信息。成员变量包括该列的名字（name）、数据类型（type）、是否为主键（primary）、是否可以为空（notNull）以及最大长度（maxLength，仅限于String类型）。
-Entry类：某一行记录在表中某一列的数据。
-Row类：某一行记录在表中所有列的数据。
-此外，框架中的B+树索引，已在index模块中实现，包含的类有：
+#### Read Committed
 
-BPlusTree类：用主键entry做key，用真实的row作为value。
-BPlusTreeNode类：B+树结点抽象类。
-BPlusTreeInternalNode类：B+树内部结点类。存储key数组和children数组来支持B+树的索引。
-BPlusTreeLeafNode类：B+树叶子结点类。存储key数组和value数组来支持B+树的索引和真实数据的存储，同时维护一个next指针以支持所有叶子结点可以高效遍历。
-BPlusTreeIterator类：B+树的迭代器类。通过在B+树最底层的的叶子结点维护一个链表就可以高效的实现范围查询和遍历。
-基础要求
+For configurations using basic locking protocols, we use **two-phase locking** to ensure read-committed isolation level.
+
+#### Serializable
+
+For configurations using basic locking protocols, we use **degree-two consistency** to ensure read-committed isolation level.
  
- 
- 实现存储管理模块后，ThssDB应当能够支持下列SQL语句（不区分大小写）：
-SQL
- 数据写入：字符串需要用单引号包围。
+### Locking
 
-进阶要求
- 尝试实现更高效的文件存储格式，并在设计文档中说明设计思路及原理，可以考虑以下优化点：
- 提高I/O效率
- 减小外存空间占用（合理的编码方式、数据压缩）
- 页式存储
-查询模块
+This paragraph focus only on data files(tablespace). Metadata files shall be discussed further because of its json format.
 
-进阶要求
- 应用课程中介绍的查询优化技术
- 支持多列主键
- 实现三张表以上的join
- 触发器实现
-并发控制模块
-实现简单的事务处理模块，支持小规模的并发。
+There are two types of lock: shared locks and exclusive locks. A hash-based lock manager manages all locks. 
 
-基础要求
+For basic configuration, we treat a page as a data item. Transactions acquire and release locks on pages.
 
-进阶要求
- 实现2PL或MVCC协议。
-重启恢复模块
-基础要求
- 实现单一事务的WAL机制，要求实现写log和读log，在重启时能够恢复记录的数据即可。
-进阶要求
- 多事务并发下的WAL机制。
- 实现rollback、savepoint等功能。
+>TODO: Index locking shall be implemented at a later time.
+
+#### Deadlock
+
+TODO: wait-die or wound-wait
+
+### Query
+
+query optimization
+
+### Trigger (optional)
+
+
