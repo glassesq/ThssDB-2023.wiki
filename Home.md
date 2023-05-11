@@ -199,14 +199,28 @@ When a transaction involves a read operation, it firstly tries to read the page 
 After the transactionhas performed all of its read-only operations (including those used for constraint validations), every modification is now computed and saved in some internal transaction variables.
 
 ##### Lock Manager Behavior
+<img width="430" alt="image" src="https://github.com/glassesq/ThssDB-2023/assets/26218937/58a975aa-8ff2-44f0-8e92-d85d69cdbb74">
 
 ##### Buffer Manager Behavior 
 
+**what if the disk buffer is full?**
+
+The **steal** policy shall be used.
+
+The following sequence of actions is taken when a block is to be output:
+- Obtain an exclusive lock on the page, to ensure that no transaction is performing a write on the page.
+- Output log records to stable storage until all log records pertaining to page P1 have been output.
+- Output page P1 to disk.
+- Release the lock once the page output has completed.
+
+
 #### Write Phase 2
 
-If further modification are required, as an illustration, a few more write operations are needed. It gets exclusive locks and then writes the change back to the disk buffer. After that, it records this change as an update log record to the WAL buffer. 
+If further modification are required, as an illustration, a few more write operations are needed. It gets exclusive locks and then writes the change back to the disk buffer. After that, it records this change as an update log record to the WAL buffer.
 
-Again, for configurations using locking protocol, locks will prevent duplicate writes so that transactions can write changes to the disk buffer without any conflicts, as long as it requires the proper lock before doing so.
+After all write operations are completed(which means the disk buffer has been updated), a  transaction commit log record will be added to WAL buffer.
+
+> Again, for configurations using locking protocol, locks will prevent duplicate writes so that transactions can write changes to the disk buffer without any conflicts, as long as it requires the proper lock before doing so.
 
 ##### WAL behaviors 
 
@@ -220,10 +234,15 @@ The WAL rule is as follow:
 
 Only after the commit log record is output to disk, does the transaction enters the committed state and relevant infomation can be displayed on the user interface. 
 
-#### Abort State 
+At this point the transaction can release all its locks.
 
-### Recovery
+#### Aborted State 
 
+The transaction may be forcefully rolled back for several reasons, e.g. constraints violation. In this case, it enters its failed state and start the **undo process**.
 
+Firstly it drops all the locks that were waiting. 
 
+Next, the transaction undoes its operations based on the log records already written to the WAL buffer, and also appends the redo-only log records to it.
+
+Finally, it write the transaction's ``abort log record`` to the WAL buffer. Only after the abort log record is output to disk, does the transaction enters the aborted state and relevant infomation can be displayed on the user interface. 
 
