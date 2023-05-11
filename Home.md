@@ -184,4 +184,46 @@ query optimization
 
 ### Trigger (optional)
 
+## Overall Process 
+
+In this section, we introduces in details how a transaction executes its statements.
+
+### Rigorous Two-phase Locking (Serializable)
+
+Data in the three phases is stored in different locations: inter-transaction (variable), database buffer (a.k.a. disk buffer), disk.  
+
+#### Read Phase 1
+
+When a transaction involves a read operation, it firstly tries to read the page from the disk buffer. Before the transaction can actually request the buffer manager for certain pages, it needs to first obtain the appropriate lock from the lock manager. If the page is not currently in memory, the buffer manager will ``input`` the page from disk.
+
+After the transactionhas performed all of its read-only operations (including those used for constraint validations), every modification is now computed and saved in some internal transaction variables.
+
+##### Lock Manager Behavior
+
+##### Buffer Manager Behavior 
+
+#### Write Phase 2
+
+If further modification are required, as an illustration, a few more write operations are needed. It gets exclusive locks and then writes the change back to the disk buffer. After that, it records this change as an update log record to the WAL buffer. 
+
+Again, for configurations using locking protocol, locks will prevent duplicate writes so that transactions can write changes to the disk buffer without any conflicts, as long as it requires the proper lock before doing so.
+
+##### WAL behaviors 
+
+The WAL buffer will ``output`` log records on disk after a considerable time. While it's outputting, locks shall be obtained and no other operations shall be executed. 
+
+The WAL rule is as follow:
+- Before the commit log record can be output to disk, all log records pretaining to this transaction must have been output to stable storage.
+- Before a page of data in main memory can be output to the database, all logs records pretaining to data in that page must have been output to stable storage.
+
+#### Committed State
+
+Only after the commit log record is output to disk, does the transaction enters the committed state and relevant infomation can be displayed on the user interface. 
+
+#### Abort State 
+
+### Recovery
+
+
+
 
