@@ -184,6 +184,13 @@ query optimization
 
 ### Trigger (optional)
 
+## Architecture
+
+![image](https://github.com/glassesq/ThssDB-2023/assets/26218937/b1e84847-ce5c-4035-a42a-2f34f7ea6983)
+
+
+
+
 ## Overall Process 
 
 In this section, we introduces in details how a transaction executes its statements.
@@ -203,6 +210,8 @@ After the transactionhas performed all of its read-only operations (including th
 
 ##### Buffer Manager Behavior 
 
+The buffer manager stores newer copies of pages in **disk buffer** compared to the disk. It provides read-only copyies of pages to the transaction while accepting modifications.
+
 **what if the disk buffer is full?**
 
 The **steal** policy shall be used.
@@ -213,6 +222,7 @@ The following sequence of actions is taken when a block is to be output:
 - Output page P1 to disk.
 - Release the lock once the page output has completed.
 
+（Not the same lock used in Two-Phase locking.)
 
 #### Write Phase 2
 
