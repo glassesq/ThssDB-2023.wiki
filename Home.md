@@ -256,3 +256,44 @@ Next, the transaction undoes its operations based on the log records already wri
 
 Finally, it write the transaction's ``abort log record`` to the WAL buffer. Only after the abort log record is output to disk, does the transaction enters the aborted state and relevant infomation can be displayed on the user interface. 
 
+## Temporary Metadata File Format
+``` json
+[
+  {
+    "databaseName": "A-School",
+    "databaseId": 100,
+    "tables": [
+      {
+        "tableName": "Teacher",
+        "tablespaceId": 1,
+        "tablespaceFile": "/Users/rongyi/Desktop/tablespace1.tablespace",
+        "columns": [
+          {
+            "columnName": "Name",
+            "type": "String",
+            "length": 20, /* only required for String */
+            "primaryKey": false, /* can be omitted for not primaryKey field */
+            "notNull": true /* can be omitted */
+          },
+          {
+            "columnName": "ID",
+            "type": "Int",
+            "primaryKey": true
+          },
+          {
+            "columnName": "Salary",
+            "type": "Float"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  {
+    "databaseName": "B-Hospital",
+    "tables": []
+  }
+]
+
+
+```
