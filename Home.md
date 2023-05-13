@@ -272,7 +272,7 @@ Finally, it write the transaction's ``abort log record`` to the WAL buffer. Only
             "columnName": "Name",
             "type": "String",
             "length": 20, /* only required for String */
-            "primaryKey": false, /* can be omitted for not primaryKey field */
+            "primaryKey": 0, /* can be omitted for not primaryKey field. 0 for the first primaryKey. */
             "notNull": true /* can be omitted */
           },
           {
