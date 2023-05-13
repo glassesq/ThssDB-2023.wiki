@@ -260,7 +260,7 @@ Finally, it write the transaction's ``abort log record`` to the WAL buffer. Only
 ``` json
 [
   {
-    "databaseName": "A-School",
+    "databaseName": "ASchool",
     "databaseId": 100,
     "tables": [
       {
@@ -290,7 +290,7 @@ Finally, it write the transaction's ``abort log record`` to the WAL buffer. Only
     ]
   },
   {
-    "databaseName": "B-Hospital",
+    "databaseName": "BHospital",
     "tables": []
   }
 ]
