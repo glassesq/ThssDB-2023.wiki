@@ -1,3 +1,6 @@
+![image](https://github.com/glassesq/ThssDB-2023/assets/26218937/7cbda1a9-5af5-448e-bd80-c9877157e8cc)
+
+
 ## Constraint Check
 - Not Null
 - Primary Key
